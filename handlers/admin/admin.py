@@ -1,7 +1,7 @@
 from aiogram import F,Router
 from aiogram.types import Message,CallbackQuery
 
-from keyboards.reply import admin_panel
+from keyboards.reply import start_reply_admin
 from keyboards.inline import users_inline,user_action
 from filters.adminfilter import RoleFilter
 
@@ -9,7 +9,7 @@ router=Router()
 
 @router.message(F.text=="Admin panel",RoleFilter('admin'))
 async def admin(msg:Message):
-    await msg.answer(text=f"Admin panelga xush kelibsiz: ",reply_markup=admin_panel())
+    await msg.answer(text=f"Admin panelga xush kelibsiz: ",reply_markup=start_reply_admin())
 
 @router.message(F.text=="Users",RoleFilter('admin'))
 async def user(msg:Message,db):
