@@ -1,48 +1,44 @@
-from aiogram import Router, F
+from aiogram import Router,F
 from aiogram.types import Message
 from aiogram.fsm.context import FSMContext
-from database.db import Database
-from states.register import Register
-from database import db
 from keyboards.reply import start_reply
 
-router = Router()
+from states.register import RegisterState
 
-@router.message(F.text == "Register")
-async def register(msg=Message, state=FSMContext, db = Database()):   
+router=Router()
+
+@router.message(F.text=="Register")
+async def register(msg:Message,state:FSMContext,db):
     if await db.is_user_exists(msg.from_user.id):
-        await msg.answer("Siz allaqachon ro'yxatdan o'tgansiz!",reply_markup=start_reply())
-        await state.clear()
+        await msg.answer("Siz avval ro'yxatdan o'tgansiz iltimos asosiy menyudan foydalaning",reply_markup=start_reply())
     else:
-        await msg.answer("Registratsiya jarayonini boshlaymiz. Ismingizni kiriting:")
-        await state.set_state(Register.name)
+        await msg.answer("Registratsiyadan o'tish uchun ismingizni yozing: ")
+        await state.set_state(RegisterState.name)
 
-@router.message(Register.name)
-async def register_name(msg=Message, state=FSMContext):
+@router.message(RegisterState.name)
+async def register(msg:Message,state:FSMContext):
     await state.update_data(name=msg.text)
-    await msg.answer("Familiyangizni kiriting:")
-    await state.set_state(Register.surname)
+    await msg.answer("Familyangizni kiriting: ")
+    await state.set_state(RegisterState.surename)
 
-@router.message(Register.surname)
-async def register_surname(msg=Message, state=FSMContext):
-    await state.update_data(surname=msg.text)
-    await msg.answer("Yoshingizni kiriting:")
-    await state.set_state(Register.age)
+@router.message(RegisterState.surename)
+async def register(msg:Message,state:FSMContext):
+    await state.update_data(surename=msg.text)
+    await msg.answer("Yoshingizni kiriting: ")
+    await state.set_state(RegisterState.age)
 
-@router.message(Register.age)
-async def register_age(msg=Message, state=FSMContext):
+@router.message(RegisterState.age)
+async def register(msg:Message,state:FSMContext):
+    await state.update_data(age=int(msg.text))
+    await msg.answer("Telefon raqamingizni kiriting: ")
+    await state.set_state(RegisterState.phone_number)
 
-    await state.update_data(age=msg.text)
-    await msg.answer("Telefon raqamingizni kiriting:")
-    await state.set_state(Register.phone_number)
-
-@router.message(Register.phone_number)
-async def register_phone_number(msg=Message, state=FSMContext, db=Database()):
+@router.message(RegisterState.phone_number)
+async def register(msg:Message,state:FSMContext,db):
     await state.update_data(phone_number=msg.text)
-
-    data = await state.get_data()
-    await msg.answer(f"Ism: {data['name']}\nFamiliya: {data['surname']}\nYosh: {data['age']}\nTelefon raqami: {data['phone_number']}")
-    await msg.answer("Ro'yxatdan o'tish muvaffaqiyatli yakunlandi!")
-    await db.add_user(int(msg.from_user.id), data['name'], data['surname'], int(data['age']), data['phone_number'])
-    await msg.answer("Ma'lumotlar bazaga saqlandi!", reply_markup=start_reply())
+    
+    data=await state.get_data()
+    await msg.answer(text=f" Malumotlaringiz: \nIsmingiz: {data["name"]}\nFamilyangiz: {data["surename"]}\nYoshingiz: {data["age"]}\nTelefon raqamingiz: {data["phone_number"]}")
+    await db.add_user(int(msg.from_user.id),data["name"],data["surename"],data["age"],data["phone_number"])
+    await msg.answer("Malumotlarigiz muvaffaqiyatli saqlandi",reply_markup=start_reply())
     await state.clear()
